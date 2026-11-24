@@ -1,81 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Drug Analysis Dashboard</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; color: #333; margin: 0; padding: 40px; }
-        .container { max-width: 750px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        h1 { color: #2c3e50; font-size: 24px; margin-bottom: 8px; }
-        p { color: #7f8c8d; margin-bottom: 24px; }
-        .search-box { display: flex; gap: 10px; }
-        input { flex: 1; padding: 12px 16px; font-size: 16px; border: 1px solid #ced4da; border-radius: 6px; outline: none; transition: border-color 0.2s; }
-        input:focus { border-color: #3498db; }
-        button { padding: 12px 24px; font-size: 16px; background-color: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background-color 0.2s; }
-        button:hover { background-color: #2980b9; }
-        .error { color: #e74c3c; margin-top: 12px; font-weight: 500; display: none; }
-        .results-wrapper { margin-top: 30px; display: none; }
-        .results-title { font-size: 18px; color: #2c3e50; margin-bottom: 12px; font-weight: 600; }
-        pre { background: #2c3e50; color: #ecf0f1; padding: 18px; border-radius: 8px; overflow-x: auto; font-family: 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.5; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drug Analysis Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+      color: #333333;
+      margin: 0;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 750px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      color: #2c3e50;
+      font-size: 24px;
+      margin: 0 0 8px 0;
+    }
+
+    p {
+      color: #7f8c8d;
+      margin: 0 0 24px 0;
+      line-height: 1.5;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 16px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    input:focus {
+      border-color: #3498db;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      background-color: #3498db;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #2980b9;
+    }
+
+    button:disabled {
+      background-color: #95a5a6;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: #e74c3c;
+      background-color: #fdf2f2;
+      border: 1px solid #f5c6cb;
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin-top: 14px;
+      font-weight: 500;
+      display: none;
+    }
+
+    .results-wrapper {
+      margin-top: 28px;
+      display: none;
+    }
+
+    .results-title {
+      font-size: 18px;
+      color: #2c3e50;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    pre {
+      background: #2c3e50;
+      color: #ecf0f1;
+      padding: 18px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 0;
+    }
+  </style>
 </head>
 <body>
-
-<div class="container">
-    <h1>Drug Supervision & Analysis</h1>
+  <div class="container">
+    <h1>Drug Supervision &amp; Analysis</h1>
     <p>Enter a drug name below to look up matched supervision metrics from the database.</p>
-    
+
     <div class="search-box">
-        <input type="text" id="drugInput" placeholder="e.g., Aspirin, Paracetamol...">
-        <button onclick="fetchAnalysis()">Search Analysis</button>
+      <input
+        type="text"
+        id="drugInput"
+        placeholder="e.g., Aspirin, Paracetamol..."
+        autocomplete="off"
+      />
+      <button id="searchBtn" type="button" onclick="fetchAnalysis()">Search Analysis</button>
     </div>
 
-    <div id="errorMsg" class="error"></div>
+    <div id="errorMsg" class="error" role="alert"></div>
 
     <div id="resultsWrapper" class="results-wrapper">
-        <div class="results-title">Analysis Records Found:</div>
-        <pre><code id="jsonDisplay"></code></pre>
+      <div class="results-title">Analysis Records Found:</div>
+      <pre><code id="jsonDisplay"></code></pre>
     </div>
-</div>
+  </div>
 
-<script>
+  <script>
+    const inputEl = document.getElementById("drugInput");
+    const buttonEl = document.getElementById("searchBtn");
+    const errorEl = document.getElementById("errorMsg");
+    const wrapperEl = document.getElementById("resultsWrapper");
+    const codeEl = document.getElementById("jsonDisplay");
+
+    inputEl.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        fetchAnalysis();
+      }
+    });
+
     async function fetchAnalysis() {
-        const query = document.getElementById('drugInput').value.trim();
-        const errorEl = document.getElementById('errorMsg');
-        const wrapperEl = document.getElementById('resultsWrapper');
-        const codeEl = document.getElementById('jsonDisplay');
+      const query = inputEl.value.trim();
 
-        // Reset display
-        errorEl.style.display = 'none';
-        wrapperEl.style.display = 'none';
+      errorEl.style.display = "none";
+      errorEl.innerText = "";
+      wrapperEl.style.display = "none";
+      codeEl.innerText = "";
 
-        if (!query) {
-            errorEl.innerText = "Please type a drug name before searching.";
-            errorEl.style.display = "block";
-            return;
+      if (!query) {
+        errorEl.innerText = "Please type a drug name before searching.";
+        errorEl.style.display = "block";
+        inputEl.focus();
+        return;
+      }
+
+      buttonEl.disabled = true;
+      buttonEl.innerText = "Searching...";
+
+      try {
+        const response = await fetch(`/api/analyze?name=${encodeURIComponent(query)}`);
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.detail || "An error occurred while fetching data.");
         }
 
-        try {
-            const response = await fetch(`http://127.0.0.1:8000/api/analyze?name=${encodeURIComponent(query)}`);
-            
-            if (!response.ok) {
-                const errData = await response.json();
-                throw new Error(errData.detail || "An error occurred while fetching data.");
-            }
-
-            const data = await response.json();
-            
-            // Format and present JSON output nicely
-            codeEl.innerText = JSON.stringify(data, null, 2);
-            wrapperEl.style.display = "block";
-
-        } catch (err) {
-            errorEl.innerText = err.message;
-            errorEl.style.display = "block";
-        }
+        codeEl.innerText = JSON.stringify(payload, null, 2);
+        wrapperEl.style.display = "block";
+      } catch (err) {
+        errorEl.innerText = err.message || "Unable to reach the analysis server.";
+        errorEl.style.display = "block";
+      } finally {
+        buttonEl.disabled = false;
+        buttonEl.innerText = "Search Analysis";
+      }
     }
-</script>
-
+  </script>
 </body>
 </html>
