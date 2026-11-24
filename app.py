@@ -1,52 +1,28 @@
-import os
-import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+import pandas as pd
+import uvicorn
 
-app = FastAPI(title="Supervising Drug Analysis API")
+app = FastAPI()
 
-# Enable CORS so your frontend can communicate with the backend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Load your dataset safely
-CSV_FILE = "sahana dataset.csv"
+# 1. Serve the frontend HTML directly at the root URL
+@app.get("/")
+async def serve_frontend():
+    return FileResponse("index.html")
 
-if not os.path.exists(CSV_FILE):
-    raise FileNotFoundError(f"Could not find '{CSV_FILE}' in the current directory.")
-
-df = pd.read_csv(CSV_FILE)
-df.columns = df.columns.str.strip()  # Clean whitespace from column names
-
-# Automatically detect the column for drug names
-# Looks for 'Drug_Name', 'drug_name', or defaults to the first column
-drug_column = None
-for col in df.columns:
-    if "drug" in col.lower():
-        drug_column = col
-        break
-if not drug_column:
-    drug_column = df.columns[0]
-
+# 2. Keep your existing API endpoint
 @app.get("/api/analyze")
-def analyze_drug(name: str):
-    if not name:
-        raise HTTPException(status_code=400, detail="Please provide a drug name to search.")
-    
-    # Perform a case-insensitive partial match search
-    results = df[df[drug_column].str.contains(name, case=False, na=False)]
-    
-    if results.empty:
-        raise HTTPException(status_code=404, detail=f"No analysis records found for '{name}'.")
-    
-    # Return matched records as clean JSON data
-    return results.to_dict(orient="records")
+async def analyze_drug(name: str):
+    # ... your existing pandas lookup logic using "sahana dataset.csv" ...
+    pass
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
